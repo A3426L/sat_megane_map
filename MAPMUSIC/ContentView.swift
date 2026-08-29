@@ -51,7 +51,9 @@ struct ContentView: View {
             )
         }
         .sheet(item: $pendingLocation) { Location in
-            Text("ここに登録画面を作る")
+            //ここで下で作った画面を呼び出してる！
+            //下の画面は位置情報と曲のリストを知らないので教えてあげるためにそれぞれを渡してるよ！
+            SongResisterView(songPins: $songPins, coordinate: Location.coordinate)
                 .presentationDetents([.medium])
         }
     }
@@ -81,6 +83,49 @@ struct ModalView: View {
     }
 }
 
+// ここがtapしたときに表示される画面を作る場所
+struct SongResisterView: View {
+    
+    // 入力したタイトル、アーティスト、曲のリンクを保存するために定義しておく！
+    @State private var title = ""
+    @State private var artist = ""
+    @State private var songUrl = ""
+    
+    //マップ上全体に表示しているピンを保存しておく場所をここ(SongResisterView)
+    @Binding var songPins: [SongPin]
+    
+    //タップした位置の情報をこの画面に持ってくるために書いてるよ！
+    let coordinate: CLLocationCoordinate2D
+    
+    var body: some View {
+        NavigationStack {
+            VStack {
+                Form {
+                    Section("この場所に登録する曲") {
+                        TextField("曲名", text: $title)
+                        TextField("アーティスト名",text: $artist)
+                        TextField("曲のurl", text: $songUrl)
+                    }
+                }
+                //navigationStackを使うと右上などにボタンを配置できるよ！
+                .navigationTitle(Text("曲登録"))
+                .toolbar {
+                    ToolbarItem(placement: .navigationBarTrailing) {
+                        //songPinsという配列に今の情報をappend(加える)ことで上のmap全体を表示するところが更新されるよ！
+                        Button("登録") {
+                            songPins.append(SongPin(
+                                coordinate: coordinate,
+                                title: title,
+                                artist: artist
+                            ))
+                        }
+                        .disabled(title.isEmpty)
+                    }
+                }
+            }
+        }
+    }
+}
 
 #Preview {
     ContentView()
