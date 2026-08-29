@@ -23,14 +23,19 @@ struct PendingLocation: Identifiable {
     let coordinate: CLLocationCoordinate2D
 }
 
+
 struct ContentView: View {
     @State private var songPins: [SongPin] = [
         SongPin(coordinate: .init(latitude: 35.681, longitude: 139.767),title: "テスト曲", artist: "テスト歌手")
     ]
     @State private var pendingLocation: PendingLocation?
+    
+    @State private var selectedPinID: SongPin.ID?   // タップされたピンのID
+    @State private var selectedPin: SongPin?         // 詳細画面に渡すデータ
+    
     var body: some View {
         MapReader { proxy in
-            Map{
+            Map(selection: $selectedPinID) {
                 ForEach(songPins) { pin in
                     Marker(pin.title,
                            systemImage: "music.note",
@@ -41,14 +46,27 @@ struct ContentView: View {
             .simultaneousGesture(
                 SpatialTapGesture()
                     .onEnded { position in
+                        let tapPoint = position.location
                         
-                        if let coordinate = proxy.convert(position.location, from: .local){
-                            print("タップ: \(coordinate)")
+                        // タップ地点に近いピンがあるか探す
+                        if let tappedPin = songPins.first(where: { pin in
+                            guard let pinPoint = proxy.convert(pin.coordinate, to: .local) else { return false }
+                            let distance = hypot(tapPoint.x - pinPoint.x, tapPoint.y - pinPoint.y)
+                            return distance < 30
+                            //30ポイント以内なら「そのピンをタップした」とみなす
+                        }) {
+                            // ピンをタップ → 詳細
+                            selectedPin = tappedPin
+                        } else if let coordinate = proxy.convert(tapPoint, from: .local){
+                            // それ以外 → 登録
                             pendingLocation = PendingLocation(coordinate: coordinate)
-                            
                         }
                     }
             )
+        }
+        .sheet(item: $selectedPin) { pin in
+            SongDetailView(pin: pin)
+                .presentationDetents([.medium])
         }
         .sheet(item: $pendingLocation) { Location in
             //ここで下で作った画面を呼び出してる！
@@ -56,6 +74,7 @@ struct ContentView: View {
             SongResisterView(songPins: $songPins, coordinate: Location.coordinate)
                 .presentationDetents([.medium])
         }
+        
     }
 }
 
@@ -123,6 +142,24 @@ struct SongResisterView: View {
                     }
                 }
             }
+        }
+    }
+}
+
+// ピンをタップしたときに出す、情報を見るだけの画面
+struct SongDetailView: View {
+    // 表示する曲のデータ
+    let pin: SongPin
+    
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("登録されている曲") {
+                    LabeledContent("曲名", value: pin.title)
+                    LabeledContent("アーティスト名", value: pin.artist)
+                }
+            }
+            .navigationTitle(Text("曲の詳細"))
         }
     }
 }
