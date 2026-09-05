@@ -147,6 +147,8 @@ struct SongResisterView: View {
 struct SongDetailView: View {
     // 表示する曲のデータ
     let pin: SongPin
+    @Environment(\.modelContext) private var context
+    @Environment(\.dismiss) private var dismiss
     
     var body: some View {
         NavigationStack {
@@ -157,6 +159,17 @@ struct SongDetailView: View {
                 }
             }
             .navigationTitle(Text("曲の詳細"))
+            .toolbar {
+                //右上に置く。左上にしたいときは .topBarLeading
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(role: .destructive) {
+                        context.delete(pin)
+                        dismiss()
+                    } label: {
+                        Image(systemName: "trash")
+                    }
+                }
+            }
         }
     }
 }
