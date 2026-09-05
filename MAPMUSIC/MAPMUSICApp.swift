@@ -1,11 +1,5 @@
-//
-//  MAPMUSICApp.swift
-//  MAPMUSIC
-//
-//  Created by 鈴木大喜 on 2026/06/20.
-//
-
 import SwiftUI
+import SwiftData
 
 @main
 struct MAPMUSICApp: App {
@@ -13,5 +7,6 @@ struct MAPMUSICApp: App {
         WindowGroup {
             ContentView()
         }
+        .modelContainer(for: SongPin.self)
     }
 }

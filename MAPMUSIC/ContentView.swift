@@ -1,5 +1,6 @@
 import SwiftUI
 import MapKit //地図を使うためにつける！
+import SwiftData
 
 //　ピン一個分のデータをまとめた箱
 struct PinItem: Identifiable {
@@ -10,14 +11,6 @@ struct PinItem: Identifiable {
     //    let Comment: String//一言コメント
 }
 
-//　曲一本分のデータ
-struct SongPin: Identifiable {
-    let id = UUID()
-    let coordinate: CLLocationCoordinate2D
-    let title: String //曲名
-    let artist: String //アーティスト名
-}
-
 struct PendingLocation: Identifiable {
     let id = UUID()
     let coordinate: CLLocationCoordinate2D
@@ -25,9 +18,8 @@ struct PendingLocation: Identifiable {
 
 
 struct ContentView: View {
-    @State private var songPins: [SongPin] = [
-        SongPin(coordinate: .init(latitude: 35.681, longitude: 139.767),title: "テスト曲", artist: "テスト歌手")
-    ]
+    @Query(sort: \SongPin.createdAt) private var songPins: [SongPin]
+    
     @State private var pendingLocation: PendingLocation?
     
     @State private var selectedPinID: SongPin.ID?   // タップされたピンのID
@@ -35,7 +27,7 @@ struct ContentView: View {
     
     var body: some View {
         MapReader { proxy in
-            Map(selection: $selectedPinID) {
+            Map {
                 ForEach(songPins) { pin in
                     Marker(pin.title,
                            systemImage: "music.note",
@@ -68,10 +60,10 @@ struct ContentView: View {
             SongDetailView(pin: pin)
                 .presentationDetents([.medium])
         }
-        .sheet(item: $pendingLocation) { Location in
+        .sheet(item: $pendingLocation) { location in
             //ここで下で作った画面を呼び出してる！
             //下の画面は位置情報と曲のリストを知らないので教えてあげるためにそれぞれを渡してるよ！
-            SongResisterView(songPins: $songPins, coordinate: Location.coordinate)
+            SongResisterView(coordinate: location.coordinate)
                 .presentationDetents([.medium])
         }
         
@@ -110,8 +102,10 @@ struct SongResisterView: View {
     @State private var artist = ""
     @State private var songUrl = ""
     
-    //マップ上全体に表示しているピンを保存しておく場所をここ(SongResisterView)
-    @Binding var songPins: [SongPin]
+    //データを書き込むための窓口。アプリ側の .modelContainer から降ってくる
+     @Environment(\.modelContext) private var context
+     //登録し終わったらこの画面を閉じるために使う
+     @Environment(\.dismiss) private var dismiss
     
     //タップした位置の情報をこの画面に持ってくるために書いてるよ！
     let coordinate: CLLocationCoordinate2D
@@ -132,11 +126,14 @@ struct SongResisterView: View {
                     ToolbarItem(placement: .navigationBarTrailing) {
                         //songPinsという配列に今の情報をappend(加える)ことで上のmap全体を表示するところが更新されるよ！
                         Button("登録") {
-                            songPins.append(SongPin(
-                                coordinate: coordinate,
+                            let pin = SongPin(
                                 title: title,
-                                artist: artist
-                            ))
+                                artist: artist,
+                                songURL: songUrl,
+                                coordinate: coordinate
+                            )
+                            context.insert(pin)
+                            dismiss()
                         }
                         .disabled(title.isEmpty)
                     }
