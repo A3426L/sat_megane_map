@@ -24,3 +24,21 @@ final class SongPin {
         self.createdAt = .now
     }
 }
+extension SongPin {
+    static func makeURL(from text: String) -> URL? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        
+        let fixed = trimmed.contains("://") ? trimmed : "https://\(trimmed)"
+        
+        guard let url = URL(string: fixed),
+              let scheme = url.scheme?.lowercased(),
+              scheme == "http" || scheme == "https",
+              url.host != nil else { return nil }
+        return url
+    }
+    
+    var songLink: URL? {
+        SongPin.makeURL(from: songURL)
+    }
+}
