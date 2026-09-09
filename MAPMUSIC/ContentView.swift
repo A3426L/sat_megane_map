@@ -156,6 +156,22 @@ struct SongDetailView: View {
                 Section("登録されている曲") {
                     LabeledContent("曲名", value: pin.title)
                     LabeledContent("アーティスト名", value: pin.artist)
+                    
+                    if let link = pin.songLink {
+                        Link(destination: link) {
+                            HStack {
+                                Label("曲を開く", systemImage: "arrow.up.right.square")
+                                Spacer()
+                                Text(link.host ?? "")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                    } else if !pin.songURL.isEmpty {
+                        // 保存はされているが開けない文字列だった場合
+                        LabeledContent("url", value: pin.songURL)
+                            .foregroundStyle(.secondary)
+                    }
                 }
             }
             .navigationTitle(Text("曲の詳細"))
